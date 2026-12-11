@@ -1,4 +1,4 @@
-import { BluetoothSerial } from 'capacitor-bluetooth-serial';
+import { BluetoothSerial } from '@e-is/capacitor-bluetooth-serial';
 
 // Cari perangkat Bluetooth yang menyala / sudah paired
 export const scanBluetoothDevices = async () => {
