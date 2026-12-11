@@ -1,0 +1,6 @@
+{
+  "appId": "com.ghalymarket.pos",
+  "appName": "Ghaly Market",
+  "webDir": "dist",
+  "bundledWebRuntime": false
+}
