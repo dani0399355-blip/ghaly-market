@@ -1,6 +1,6 @@
 import React from 'react';
 
-export default function Navbar({ tab, setTab, bukaCheckout, jumlahProduk }) {
+export default function Navbar({ tab, setTab, jumlahProduk }) {
   return (
     <>
       <header style={{ background: '#0f766e', color: '#fff', padding: '16px', textAlign: 'center' }}>
@@ -12,27 +12,17 @@ export default function Navbar({ tab, setTab, bukaCheckout, jumlahProduk }) {
         <button
           onClick={() => setTab('kasir')}
           style={{
-            flex: 1, padding: 13, border: 'none', fontWeight: 'bold', fontSize: 13,
-            background: tab === 'kasir' ? '#ccfbf1' : '#fff',
-            color: tab === 'kasir' ? '#0f766e' : '#6b7280'
+            flex: 1, padding: 14, border: 'none', fontWeight: 'bold', fontSize: 14,
+            background: (tab === 'kasir' || tab === 'checkout') ? '#ccfbf1' : '#fff',
+            color: (tab === 'kasir' || tab === 'checkout') ? '#0f766e' : '#6b7280'
           }}
         >
-          1. SCAN KASIR
-        </button>
-        <button
-          onClick={bukaCheckout}
-          style={{
-            flex: 1, padding: 13, border: 'none', fontWeight: 'bold', fontSize: 13,
-            background: tab === 'checkout' ? '#ccfbf1' : '#fff',
-            color: tab === 'checkout' ? '#0f766e' : '#6b7280'
-          }}
-        >
-          2. NOTA & PRINT
+          TRANSAKSI
         </button>
         <button
           onClick={() => setTab('produk')}
           style={{
-            flex: 1, padding: 13, border: 'none', fontWeight: 'bold', fontSize: 13,
+            flex: 1, padding: 14, border: 'none', fontWeight: 'bold', fontSize: 14,
             background: tab === 'produk' ? '#ccfbf1' : '#fff',
             color: tab === 'produk' ? '#0f766e' : '#6b7280'
           }}

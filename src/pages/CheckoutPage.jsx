@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { scanBluetoothDevices, printNotaThermal } from '../utils/printer';
+import { scanAndSelectBlePrinter, printNotaThermal } from '../utils/printer';
 
 export default function CheckoutPage({
   keranjang,
@@ -7,12 +7,12 @@ export default function CheckoutPage({
   totalBelanja,
   noNota,
   waktuNota,
+  kembaliKeKasir,
   selesaiTransaksi
 }) {
   const [uangBayar, setUangBayar] = useState('');
-  const [printerList, setPrinterList] = useState([]);
   const [selectedPrinter, setSelectedPrinter] = useState(() => {
-    const saved = localStorage.getItem('ghaly_printer');
+    const saved = localStorage.getItem('ghaly_ble_printer');
     return saved ? JSON.parse(saved) : null;
   });
   const [isScanningBT, setIsScanningBT] = useState(false);
@@ -23,38 +23,28 @@ export default function CheckoutPage({
 
   const cariPrinter = async () => {
     setIsScanningBT(true);
-    setPrinterList([]);
     try {
-      const devices = await scanBluetoothDevices();
-      setPrinterList(devices);
-      if (devices.length === 0) {
-        alert('Tidak ada perangkat Bluetooth ditemukan. Pastikan printer POS-H58 menyala dan Bluetooth HP aktif.');
-      }
+      const printer = await scanAndSelectBlePrinter();
+      setSelectedPrinter(printer);
+      localStorage.setItem('ghaly_ble_printer', JSON.stringify(printer));
+      alert(`Printer terhubung: ${printer.name}`);
     } catch (err) {
-      alert('Gagal mencari Bluetooth: ' + (err.message || JSON.stringify(err)));
+      if (!String(err.message).toLowerCase().includes('cancel')) {
+        alert('Gagal mencari Bluetooth: ' + (err.message || JSON.stringify(err)));
+      }
     } finally {
       setIsScanningBT(false);
     }
   };
 
-  const pilihPrinter = (device) => {
-    const info = {
-      name: device.name || 'Printer Thermal',
-      address: device.address || device.id
-    };
-    setSelectedPrinter(info);
-    localStorage.setItem('ghaly_printer', JSON.stringify(info));
-    alert(`Printer dipilih: ${info.name}`);
-  };
-
   const handlePrint = async () => {
-    if (!selectedPrinter) return alert('Pilih printer Bluetooth terlebih dahulu!');
+    if (!selectedPrinter) return alert('Tekan "Cari Printer" untuk memilih printer Bluetooth terlebih dahulu!');
     if (nominalBayar < totalBelanja) return alert('Uang pembeli masih kurang dari total belanja!');
 
     setIsPrinting(true);
     try {
       await printNotaThermal({
-        printerAddress: selectedPrinter.address,
+        deviceId: selectedPrinter.deviceId,
         noNota,
         waktuNota,
         keranjang,
@@ -65,7 +55,7 @@ export default function CheckoutPage({
       });
       alert('Struk berhasil dicetak!');
     } catch (err) {
-      alert('Gagal mencetak: ' + (err.message || JSON.stringify(err)) + '\nPastikan printer menyala & sudah di-pair di Bluetooth HP.');
+      alert('Gagal mencetak: ' + (err.message || JSON.stringify(err)) + '\nPastikan printer POS-H58 menyala & lokasi/Bluetooth HP aktif.');
     } finally {
       setIsPrinting(false);
     }
@@ -73,6 +63,18 @@ export default function CheckoutPage({
 
   return (
     <div style={{ padding: 16, flex: 1, overflowY: 'auto' }}>
+      {/* TOMBOL KEMBALI KE KERANJANG */}
+      <button
+        type="button"
+        onClick={kembaliKeKasir}
+        style={{
+          background: 'none', border: 'none', color: '#0f766e', fontWeight: 'bold',
+          fontSize: 14, padding: '0 0 12px', cursor: 'pointer', display: 'flex', alignItems: 'center'
+        }}
+      >
+        ← Kembali ke Keranjang
+      </button>
+
       {/* PREVIEW NOTA DETAIL */}
       <div style={{ background: '#f9fafb', border: '1px dashed #9ca3af', borderRadius: 8, padding: 14, marginBottom: 16, fontFamily: 'monospace' }}>
         <div style={{ textAlign: 'center', fontWeight: 'bold', fontSize: 16 }}>GHALY MARKET</div>
@@ -148,7 +150,7 @@ export default function CheckoutPage({
 
       {/* PENGATURAN & CARI PRINTER BLUETOOTH */}
       <div style={{ background: '#f3f4f6', padding: 12, borderRadius: 8, marginBottom: 16 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div>
             <div style={{ fontSize: 12, color: '#6b7280' }}>Printer Terpilih:</div>
             <div style={{ fontWeight: 'bold', fontSize: 14 }}>
@@ -159,41 +161,11 @@ export default function CheckoutPage({
             type="button"
             onClick={cariPrinter}
             disabled={isScanningBT}
-            style={{ padding: '10px 12px', background: '#2563eb', color: '#fff', border: 'none', borderRadius: 6, fontWeight: 'bold', fontSize: 12 }}
+            style={{ padding: '10px 14px', background: '#2563eb', color: '#fff', border: 'none', borderRadius: 6, fontWeight: 'bold', fontSize: 12 }}
           >
             {isScanningBT ? 'Mencari...' : '🔍 Cari Printer'}
           </button>
         </div>
-
-        {printerList.length > 0 && (
-          <div style={{ marginTop: 8, borderTop: '1px solid #d1d5db', paddingTop: 8 }}>
-            <div style={{ fontSize: 12, marginBottom: 6, color: '#374151' }}>Pilih Bluetooth Printer yang menyala:</div>
-            {printerList.map((dev) => {
-              const addr = dev.address || dev.id;
-              const isSelected = selectedPrinter?.address === addr;
-              return (
-                <div
-                  key={addr}
-                  onClick={() => pilihPrinter(dev)}
-                  style={{
-                    padding: 10, marginBottom: 6, borderRadius: 6, cursor: 'pointer',
-                    background: isSelected ? '#dbeafe' : '#fff',
-                    border: isSelected ? '1px solid #2563eb' : '1px solid #d1d5db',
-                    display: 'flex', justifyContent: 'space-between', alignItems: 'center'
-                  }}
-                >
-                  <div>
-                    <div style={{ fontWeight: 'bold', fontSize: 13 }}>{dev.name || 'Perangkat Tanpa Nama'}</div>
-                    <div style={{ fontSize: 11, color: '#6b7280' }}>{addr}</div>
-                  </div>
-                  <span style={{ fontSize: 12, fontWeight: 'bold', color: '#2563eb' }}>
-                    {isSelected ? '✓ Aktif' : 'Pilih'}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        )}
       </div>
 
       {/* TOMBOL PRINT & SELESAI */}

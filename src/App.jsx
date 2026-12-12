@@ -54,7 +54,6 @@ export default function App() {
       <Navbar
         tab={tab}
         setTab={setTab}
-        bukaCheckout={bukaCheckout}
         jumlahProduk={Object.keys(produkDB).length}
       />
 
@@ -80,6 +79,7 @@ export default function App() {
           totalBelanja={totalBelanja}
           noNota={noNota}
           waktuNota={waktuNota}
+          kembaliKeKasir={() => setTab('kasir')}
           selesaiTransaksi={selesaiTransaksi}
         />
       )}
